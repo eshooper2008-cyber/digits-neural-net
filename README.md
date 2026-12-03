@@ -201,7 +201,7 @@ One drawing of each digit, the 8×8 values the network actually sees, and its gu
 
 ![Ten drawn digits and the network's guesses](images/drawn_digits.png)
 
-It got 9 of 10. The miss is the most interesting result: the 8 was read as a 0, even though both loops are still clear in the 8×8 values. The network has learned to rely on the strong left and right edges that 0s and 8s share, and output 8 only came second.
+It got 9 of 10. The miss is the most interesting result: the 8 was read as a 0, even though both loops are still clear in the 8×8 values. My guess is that the network leans on the strong left and right edges that 0s and 8s share. Output 8 came second.
 
 ![The 8 that was read as a 0](images/drawn_digit_miss.png)
 

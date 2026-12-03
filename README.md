@@ -207,6 +207,22 @@ It got 9 of 10. The miss is the most interesting result: the 8 was read as a 0, 
 
 Drawn digits are cleaner and more regular than the scanned handwriting the network trained on, so they are a slightly different kind of data. Collecting a few hundred of my own and testing on them would show how well the network generalises to a new writer.
 
+### Messier handwriting
+
+Neat digits are easy, so I also tested deliberately messy ones. Each digit was distorted with a random slant, stretch, tilt and wobble, and some strokes stop short:
+
+![Messy and very messy drawn digits](images/drawn_digits_messy.png)
+
+![Accuracy for neat, messy and very messy digits](images/messiness_accuracy.png)
+
+Accuracy falls from 9/10 (neat) to 7/10 (messy) and 6/10 (very messy). The mistakes show what the network relies on:
+- **The messy 1 was read as a 7,** because its curled top looks like a 7's crossbar.
+- **The very messy 9 was read as a 1.** Its loop is small and the digit is tall and thin, so after cropping it is mostly one vertical stroke.
+- **Some mistakes are confidently wrong:** the very messy 0 was called a 4 with an output of 0.98. A high output only means the network is sure, not that it is right.
+- **A few very messy digits** (the 3 and the 4) are hard for a person to read too.
+
+Shifted, slanted and stretched copies of the training images (data augmentation, in Next steps) target exactly this kind of mistake.
+
 ---
 
 ## Bugs that taught me something

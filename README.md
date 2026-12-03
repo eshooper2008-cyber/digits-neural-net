@@ -221,7 +221,7 @@ Accuracy falls from 9/10 (neat) to 7/10 (messy) and 6/10 (very messy). The mista
 - **Some mistakes are confidently wrong:** the very messy 0 was called a 4 with an output of 0.98. A high output only means the network is sure, not that it is right.
 - **A few very messy digits** (the 3 and the 4) are hard for a person to read too.
 
-Shifted, slanted and stretched copies of the training images (data augmentation, in Next steps) target exactly this kind of mistake.
+Training on shifted, slanted and stretched copies of the images (data augmentation) would target exactly this kind of mistake.
 
 ---
 
@@ -231,34 +231,6 @@ Shifted, slanted and stretched copies of the training images (data augmentation,
 - **Starting all weights the same.** Identical neurons get identical updates and never become different (the symmetry problem). Random starting weights fix it.
 - **Large starting weights saturate the sigmoid.** With 64 inputs, small weights add up to a big sum, so I start weights at about $\pm 0.01$.
 - **Swapping values in place and swapping them back** in MADALINE erased the error before training could use it. Testing with temporary values instead of changing the real ones removed a whole class of bugs.
-
----
-
-## Next steps
-
-### Better accuracy
-- [ ] **Scale the pixels** to the 0–1 range so every layer learns at a similar speed.
-- [ ] **Cross-entropy loss.** Drop the slope term from the output blame so that confidently wrong outputs get the largest correction instead of the smallest.
-- [ ] **Softmax outputs,** so the 10 outputs act as probabilities that add up to 1.
-- [ ] **Shuffle before splitting.** The dataset was written by 43 people and may be grouped by writer, so my last-400 test set may be mostly unseen handwriting.
-- [ ] **Data augmentation.** Add training copies shifted one pixel in each direction.
-- [ ] **Weight decay** and **early stopping** (saving the weights from the best test pass) to reduce overfitting.
-- [ ] **Hidden layer size sweep.** Try 4, 8, 16, 32 and 64 neurons, and chart test accuracy against size.
-- [ ] **Speed.** Rewrite the nested loops as matrix multiplication, $\mathbf{z} = W\mathbf{x} + \mathbf{b}$, with NumPy.
-
-### Into hardware
-The end goal is to run this network on my Tang Nano 9K FPGA.
-- [ ] **Quantization.** Convert the trained weights to small integers and measure how much accuracy that costs.
-- [ ] **Binarized neural network** (Courbariaux et al., 2016). Restrict every weight and activation to $\pm 1$. Each multiplication then becomes a single XNOR gate and each sum becomes a popcount, so no hardware multipliers are needed.
-- [ ] **Verilog inference.** Store the weights in on-chip memory and use a state machine that steps one multiply-accumulate unit through every weight (time-multiplexing), the same as the nested loops in hardware form.
-- [ ] **Testbench** that checks the Verilog output matches the Python output on every test image.
-- [ ] **On the board.** Send images over UART and show the predicted digit on the LEDs. Report accuracy, latency in clock cycles, and resource usage.
-- [ ] **Perceptron on my own CPU.** The perceptron's forward pass and update are just conditional adds and a sign check, so it can run on my 8-bit CHUMP CPU with no multiply instruction.
-
-### Further projects
-- **Tsetlin machine.** A logic-based learner with no gradients and no floating-point math. It learns AND-clauses of input bits using small counters, which suits hardware very well.
-- **MNIST.** 28×28 digits (784 inputs, 60,000 training images), a step up in scale.
-- **Convolutional layer.** Share weights across positions in the image, so a stroke is recognized wherever it appears.
 
 ---
 
@@ -279,4 +251,3 @@ The 8×8 digits from the UCI *Optical Recognition of Handwritten Digits* dataset
 - Minsky, M. & Papert, S. (1969). *Perceptrons*.
 - Widrow, B. & Winter, R. (1988). Neural nets for adaptive filtering and adaptive pattern recognition (MADALINE Rule II).
 - Rumelhart, D., Hinton, G. & Williams, R. (1986). Learning representations by back-propagating errors.
-- Courbariaux, M. et al. (2016). Binarized neural networks.

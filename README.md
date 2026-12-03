@@ -191,6 +191,24 @@ All of this comes from the chain rule. The effect of a weight on the error is th
 
 ---
 
+## Testing it on my own handwriting
+
+I made a small drawing pad web page that turns a drawn digit into the same 64 values the dataset uses. The original digits were scanned as 32×32 black-and-white bitmaps, and each 4×4 block was counted to give a value from 0 to 16. The pad copies that process: it crops the drawing, fits it into a 32×32 square, redraws it with a pen about 5 pixels wide, and counts each block. It then runs the trained Stage 5 network on the result.
+
+![The drawing pad](images/drawing_pad.png)
+
+One drawing of each digit, the 8×8 values the network actually sees, and its guess:
+
+![Ten drawn digits and the network's guesses](images/drawn_digits.png)
+
+It got 9 of 10. The miss is the most interesting result: the 8 was read as a 0, even though both loops are still clear in the 8×8 values. The network has learned to rely on the strong left and right edges that 0s and 8s share, and output 8 only came second.
+
+![The 8 that was read as a 0](images/drawn_digit_miss.png)
+
+Drawn digits are cleaner and more regular than the scanned handwriting the network trained on, so they are a slightly different kind of data. Collecting a few hundred of my own and testing on them would show how well the network generalises to a new writer.
+
+---
+
 ## Bugs that taught me something
 
 - **`[[0]*64]*16` makes one list, not 16.** Python repeats a reference to the same inner list, so every neuron shared the same weights and stayed identical. I fixed it by building a new inner list for each neuron.

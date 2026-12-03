@@ -1,1 +1,181 @@
-# digits-neural-net
+# Handwritten Digit Recognizer from Scratch
+
+A neural network that reads handwritten digits. I built it in plain Python with no ML libraries: every forward pass, blame calculation and weight update is my own code. It started as a single perceptron learning an AND gate and grew into a 64-16-10 network that recognizes digits it has never seen.
+
+| Result | Value |
+|---|---|
+| Network | 64 inputs → 16 hidden → 10 outputs (1,210 parameters) |
+| Training accuracy (10 passes) | 96.2% |
+| Test accuracy on 400 unseen images (10 passes) | 86% |
+| Test accuracy on 400 unseen images (30 passes) | 89–92% |
+| Libraries used for the network | None. scikit-learn is only used to load the dataset |
+
+---
+
+## Project structure
+
+Every stage of the project is here, in the order I built it, as I wrote it at the time. The earlier stages include my mistakes, because those mistakes are part of how I learned. Each one is explained under "How I got here".
+
+| Folder | What it is | Status |
+|---|---|---|
+| `01-perceptron/` | My first single perceptron, learning an AND gate | First attempt. The weights blow up, because it uses the raw sum instead of a 0/1 guess and the error sign is reversed |
+| `02-xor-from-gates/` | XOR built from a trained OR gate and a NAND gate (AND with its output flipped), with only the output gate learning | Works. Learns output weights $(5, 3, -7)$ |
+| `03-madaline/` | MADALINE Rule II: all three gates learning by flipping the least-confident hidden gate | Unfinished. Close to working, but stuck at 2 of 4 correct with these starting weights |
+| `04-backprop-xor/` | Backpropagation with sigmoids, learning XOR from scratch | Works. Outputs `[0, 1, 1, 0]` |
+| `05-digits/` | The 64-16-10 handwritten digit network | Works. 89–92% on 400 unseen images |
+
+---
+
+## How it works
+
+```mermaid
+flowchart LR
+    A["8×8 image<br/>64 pixel values"] --> B["16 hidden neurons<br/>sigmoid"]
+    B --> C["10 output neurons<br/>one per digit"]
+    C --> D["Prediction =<br/>largest output"]
+```
+
+**Input.** Each image is 8×8 pixels, flattened into 64 numbers from 0 (blank) to 16 (fully dark), read row by row.
+
+**Hidden layer.** Each of the 16 hidden neurons takes all 64 pixels, computes a weighted sum plus a bias, and squashes it with a sigmoid:
+
+$$z_j = \sum_{p=1}^{64} v_{pj}\,x_p + b_j, \qquad h_j = \sigma(z_j) = \frac{1}{1+e^{-z_j}}$$
+
+**Output layer.** Each of the 10 output neurons takes all 16 hidden values the same way. The prediction is the digit whose output is largest.
+
+**Training (backpropagation).** Each label is one-hot encoded (a 3 becomes `[0,0,0,1,0,0,0,0,0,0]`). For every image, the network works out how much each neuron is to blame for the error, then nudges every weight to reduce it.
+
+Output blame:
+
+$$\delta_k = (y_k - o_k)\,o_k(1-o_k)$$
+
+Hidden blame (each hidden neuron collects blame from all 10 outputs it feeds):
+
+$$\delta_j = h_j(1-h_j)\sum_{k=0}^{9}\delta_k\,w_{jk}$$
+
+Updates:
+
+$$w_{jk} \mathrel{+}= \eta\,\delta_k\,h_j \qquad v_{pj} \mathrel{+}= \eta\,\delta_j\,x_p \qquad b \mathrel{+}= \eta\,\delta$$
+
+All blames are calculated before any weight changes, because the hidden blame needs the old output weights.
+
+---
+
+## How I got here
+
+I learned this from first principles, one step at a time. Each step taught me something the next one needed.
+
+### 1. A single perceptron
+My first model was one neuron: multiply each input bit by a weight, add a bias, and output 1 if the sum is positive. When it was wrong, I nudged the weights:
+
+$$w_i \leftarrow w_i + \eta\,(y - \hat{y})\,x_i$$
+
+It learned AND, OR and NAND. Some things I worked out along the way:
+- **Why the bias is needed.** Without it, the input $(0,0)$ always sums to 0, so the separating line is stuck going through the origin.
+- **Why the update adds instead of multiplying.** Multiplying by the error would wipe every weight to zero after a correct answer.
+- **The learning rate doesn't matter here.** With weights starting at 0, $\eta$ only scales the whole sum, so it never changes a prediction.
+- **There are many valid answers.** My AND gate learned $(3, 5, -7)$ one run and $(1, 2, -2)$ another. The perceptron stops at the first line that works, not the best one, so I learned to compare solutions by their **margin** (distance from the line).
+
+### 2. Hitting the XOR wall
+A single perceptron can't learn XOR, because no single straight line separates its outputs. This is the limitation Minsky and Papert proved in *Perceptrons* (1969). I watched the weights change forever without settling.
+
+### 3. Building XOR from gates
+XOR can be built from gates I'd already trained: $\text{XOR} = \text{AND}(\text{OR}, \text{NAND})$. I wired two hidden perceptrons into an output perceptron and trained only the output. This showed me what a hidden layer really does: it **folds the input space** so that $(1,0)$ and $(0,1)$ land on the same point, turning XOR into an AND problem that one line can solve. It also showed why you need a nonlinearity between layers: without it, stacked layers collapse into a single straight line.
+
+### 4. Training the hidden layer with MADALINE Rule II
+To make the hidden gates learn on their own, I implemented Widrow's MADALINE Rule II (1988). When the output is wrong, try flipping the least-confident hidden gate (smallest $|z|$). If that fixes the answer, train that gate; if not, try the other one; otherwise train the output. The idea behind it is the "minimal disturbance" principle: fix the mistake while changing as little as possible.
+
+It works, but only from about 1 in 4 random starts. The rest get stuck, for example with a hidden gate that outputs the same value for every input.
+
+### 5. Backpropagation on XOR
+I replaced the step function with a sigmoid and used calculus (the chain rule) to share blame backward through the network. This learned XOR from scratch from about 14 of 20 random starts, and it escaped starting weights that MADALINE couldn't.
+
+### 6. Experiments on the 2-2-1 network
+- **All 16 two-input truth tables.** The 14 that a single straight line can separate learned in 1–33 passes and never failed. XOR and XNOR, the only two that need the hidden layer, took 257–270 passes and failed on 6 of 20 random starts. My measurements matched the 1969 theory.
+- **Learning rate.** $\eta = 10$ learned fastest. At $\eta \ge 20$, the first steps were so large that neurons **saturated** (got stuck confidently wrong, with a slope near zero) and never recovered.
+- **Stopping rules.** Adding up the signed blame stopped training at pass 13 with 3 of 4 answers wrong, because positive and negative errors cancelled out. Measuring how far each output was from its target fixed it.
+
+### 7. Scaling up to handwritten digits
+I grew the network to 64-16-10 and switched to lists of weights with nested loops, so the size of each layer is a single number I can change. The main new idea is that each hidden neuron now gets blame from **all 10** outputs it feeds.
+
+### 8. Measuring it honestly
+My first accuracy number was measured on the same images the network trained on, which only shows memorization. I held back the last 400 images, never trained on them, and tested on those separately. The gap between 96.2% (training) and 86% (test) is **overfitting**. Testing after every pass showed that more training helped: accuracy climbed to about 90% by pass 9 and then levelled off at 89–92%.
+
+---
+
+## Results
+
+**Learning rate on the digits network** (training accuracy after 10 passes, unscaled pixels):
+
+| Learning rate | Result |
+|---|---|
+| 0.01 | Stuck at about 6%. The outputs settled into "always say 0" before the hidden layer learned anything |
+| 0.1 | About 95% |
+| 0.5 | Unstable, jumping between about 30% and 60% |
+
+**Test accuracy by pass** (400 held-out images):
+
+| Passes | Test accuracy |
+|---|---|
+| 0 | 10% (random guessing) |
+| 5 | 87% |
+| 9 | 90% |
+| 10–30 | 89–92% (plateau; swings of ±1–2% are a few images) |
+
+---
+
+## Bugs that taught me something
+
+- **`[[0]*64]*16` makes one list, not 16.** Python repeats a reference to the same inner list, so every neuron shared the same weights and stayed identical. I fixed it by building a new inner list for each neuron.
+- **Starting all weights the same.** Identical neurons get identical updates and never become different (the symmetry problem). Random starting weights fix it.
+- **Large starting weights saturate the sigmoid.** With 64 inputs, small weights add up to a big sum, so I start weights at about $\pm 0.01$.
+- **Swapping values in place and swapping them back** in MADALINE erased the error before training could use it. Testing with temporary values instead of changing the real ones removed a whole class of bugs.
+
+---
+
+## Next steps
+
+### Better accuracy
+- [ ] **Scale the pixels** to the 0–1 range so every layer learns at a similar speed.
+- [ ] **Cross-entropy loss.** Drop the slope term from the output blame so that confidently wrong outputs get the largest correction instead of the smallest.
+- [ ] **Softmax outputs,** so the 10 outputs act as probabilities that add up to 1.
+- [ ] **Shuffle before splitting.** The dataset was written by 43 people and may be grouped by writer, so my last-400 test set may be mostly unseen handwriting.
+- [ ] **Data augmentation.** Add training copies shifted one pixel in each direction.
+- [ ] **Weight decay** and **early stopping** (saving the weights from the best test pass) to reduce overfitting.
+- [ ] **Hidden layer size sweep.** Try 4, 8, 16, 32 and 64 neurons, and chart test accuracy against size.
+- [ ] **Speed.** Rewrite the nested loops as matrix multiplication, $\mathbf{z} = W\mathbf{x} + \mathbf{b}$, with NumPy.
+
+### Into hardware
+The end goal is to run this network on my Tang Nano 9K FPGA.
+- [ ] **Quantization.** Convert the trained weights to small integers and measure how much accuracy that costs.
+- [ ] **Binarized neural network** (Courbariaux et al., 2016). Restrict every weight and activation to $\pm 1$. Each multiplication then becomes a single XNOR gate and each sum becomes a popcount, so no hardware multipliers are needed.
+- [ ] **Verilog inference.** Store the weights in on-chip memory and use a state machine that steps one multiply-accumulate unit through every weight (time-multiplexing), the same as the nested loops in hardware form.
+- [ ] **Testbench** that checks the Verilog output matches the Python output on every test image.
+- [ ] **On the board.** Send images over UART and show the predicted digit on the LEDs. Report accuracy, latency in clock cycles, and resource usage.
+- [ ] **Perceptron on my own CPU.** The perceptron's forward pass and update are just conditional adds and a sign check, so it can run on my 8-bit CHUMP CPU with no multiply instruction.
+
+### Further projects
+- **Tsetlin machine.** A logic-based learner with no gradients and no floating-point math. It learns AND-clauses of input bits using small counters, which suits hardware very well.
+- **MNIST.** 28×28 digits (784 inputs, 60,000 training images), a step up in scale.
+- **Convolutional layer.** Share weights across positions in the image, so a stroke is recognized wherever it appears.
+
+---
+
+## Running it
+
+```
+py -m pip install scikit-learn
+py 05-digits/digits_nn.py
+```
+
+It prints the test accuracy (as a percentage) before each of the 30 training passes. Stages 01–04 need no libraries: run them with `py <folder>/<file>.py`.
+
+## Dataset
+The 8×8 digits from the UCI *Optical Recognition of Handwritten Digits* dataset (Alpaydin & Kaynak, 1998), loaded with `sklearn.datasets.load_digits`: 1,797 images of the digits 0–9.
+
+## References
+- Rosenblatt, F. (1958). The perceptron.
+- Minsky, M. & Papert, S. (1969). *Perceptrons*.
+- Widrow, B. & Winter, R. (1988). Neural nets for adaptive filtering and adaptive pattern recognition (MADALINE Rule II).
+- Rumelhart, D., Hinton, G. & Williams, R. (1986). Learning representations by back-propagating errors.
+- Courbariaux, M. et al. (2016). Binarized neural networks.

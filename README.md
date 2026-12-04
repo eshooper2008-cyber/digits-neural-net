@@ -194,7 +194,7 @@ All of this comes from the chain rule. The effect of a weight on the error is th
 
 ## Testing it on my own handwriting
 
-**Try it:** [eshooper2008-cyber.github.io/digits-neural-net/demo](https://eshooper2008-cyber.github.io/digits-neural-net/demo/). Draw a digit and the trained network guesses it, running in your browser. The page is `demo/index.html`.
+**Try it:** [eshooper2008-cyber.github.io/digits-neural-net/demo](https://eshooper2008-cyber.github.io/digits-neural-net/demo/). Draw a digit and the trained network shows its guess and how confident it is in each of the 10 digits, running in your browser. The page is `demo/index.html`.
 
 To match the training data, the page treats a drawing the same way the dataset was made: the original digits were scanned as 32×32 black-and-white bitmaps, and each 4×4 block was counted to give a value from 0 to 16. The page crops the drawing to the digit, fits it into a 32×32 square, redraws it with a pen about 5 pixels wide, counts each block, and runs those 64 values through the Stage 5 network's weights.
 

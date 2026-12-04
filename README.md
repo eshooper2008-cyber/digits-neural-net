@@ -25,6 +25,7 @@ Every stage of the project is here, in the order I built it, as I wrote it at th
 | `03-madaline/` | MADALINE Rule II: all three gates learning by flipping the least-confident hidden gate | Unfinished. Close to working, but stuck at 2 of 4 correct with these starting weights |
 | `04-backprop-xor/` | Backpropagation with sigmoids, learning XOR from scratch | Works. Outputs `[0, 1, 1, 0]` |
 | `05-digits/` | The 64-16-10 handwritten digit network | Works. 89–92% on 400 unseen images |
+| `demo/` | A web page where you draw a digit and the trained network guesses it | Works (made with Claude) |
 
 ---
 
@@ -193,9 +194,13 @@ All of this comes from the chain rule. The effect of a weight on the error is th
 
 ## Testing it on my own handwriting
 
-I made a small drawing pad web page that turns a drawn digit into the same 64 values the dataset uses. The original digits were scanned as 32×32 black-and-white bitmaps, and each 4×4 block was counted to give a value from 0 to 16. The pad copies that process: it crops the drawing, fits it into a 32×32 square, redraws it with a pen about 5 pixels wide, and counts each block. It then runs the trained Stage 5 network on the result.
+**Try it:** [eshooper2008-cyber.github.io/digits-neural-net/demo](https://eshooper2008-cyber.github.io/digits-neural-net/demo/). Draw a digit and the trained network guesses it, running in your browser. The page is `demo/index.html`.
 
-![The drawing pad](images/drawing_pad.png)
+To match the training data, the page treats a drawing the same way the dataset was made: the original digits were scanned as 32×32 black-and-white bitmaps, and each 4×4 block was counted to give a value from 0 to 16. The page crops the drawing to the digit, fits it into a 32×32 square, redraws it with a pen about 5 pixels wide, counts each block, and runs those 64 values through the Stage 5 network's weights.
+
+![The demo page recognizing a drawn 3](images/demo.png)
+
+(The demo page was made with Claude. The network weights in it come from my own Stage 5 training run.)
 
 One drawing of each digit, the 8×8 values the network actually sees, and its guess:
 
